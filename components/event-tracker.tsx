@@ -14,38 +14,44 @@ function createId(prefix: string) {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function storageGet(storage: Storage, key: string) {
+type StorageKind = "localStorage" | "sessionStorage";
+
+// Reading `window.localStorage` itself throws a SecurityError in privacy-restricted browsers,
+// so the property access lives inside the try block together with the call.
+function storageGet(kind: StorageKind, key: string) {
   try {
-    return storage.getItem(key);
+    return window[kind].getItem(key);
   } catch {
     return null;
   }
 }
 
-function storageSet(storage: Storage, key: string, value: string) {
+function storageSet(kind: StorageKind, key: string, value: string) {
   try {
-    storage.setItem(key, value);
+    window[kind].setItem(key, value);
     return true;
   } catch {
     return false;
   }
 }
 
-function getStoredId(storage: Storage, key: string, prefix: string) {
-  const existingId = storageGet(storage, key);
+function getStoredId(kind: StorageKind, key: string, prefix: string) {
+  const existingId = storageGet(kind, key);
   if (existingId) return existingId;
 
   const newId = createId(prefix);
-  storageSet(storage, key, newId);
+  storageSet(kind, key, newId);
   return newId;
 }
 
-function buildEventPayload(type: string, detail = {}) {
-  const visitorId = getStoredId(window.localStorage, VISITOR_KEY, "visitor");
-  const sessionId = getStoredId(window.sessionStorage, SESSION_KEY, "session");
+type EventType = "page_view" | "cta_click";
+type EventDetail = { id?: string | null; title?: string; label?: string; href?: string | null };
+
+function buildEventPayload(type: EventType, detail: EventDetail) {
+  const visitorId = getStoredId("localStorage", VISITOR_KEY, "visitor");
+  const sessionId = getStoredId("sessionStorage", SESSION_KEY, "session");
 
   return {
-    eventId: createId("event"),
     type,
     detail,
     visitorId,
@@ -58,8 +64,6 @@ function buildEventPayload(type: string, detail = {}) {
       height: window.innerHeight,
     },
     userAgent: window.navigator.userAgent,
-    locale: window.navigator.language,
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     timestamp: new Date().toISOString(),
   };
 }
@@ -67,42 +71,40 @@ function buildEventPayload(type: string, detail = {}) {
 function shouldSendWithCooldown(type: string, key: string, cooldownMs: number) {
   const cooldownKey = `${EVENT_COOLDOWN_PREFIX}:${type}:${key}`;
   const now = Date.now();
-  const lastSentAt = Number(storageGet(window.localStorage, cooldownKey));
+  const lastSentAt = Number(storageGet("localStorage", cooldownKey));
 
   if (Number.isFinite(lastSentAt) && now - lastSentAt < cooldownMs) {
     return false;
   }
 
-  storageSet(window.localStorage, cooldownKey, String(now));
+  storageSet("localStorage", cooldownKey, String(now));
   return true;
 }
 
-function sendEvent(type: string, detail: Record<string, unknown>) {
-  const payload = JSON.stringify(buildEventPayload(type, detail));
+function sendEvent(type: EventType, detail: EventDetail) {
+  try {
+    const payload = JSON.stringify(buildEventPayload(type, detail));
 
-  if (navigator.sendBeacon) {
-    const blob = new Blob([payload], { type: "application/json" });
-    if (navigator.sendBeacon(EVENT_ENDPOINT, blob)) {
-      return;
+    if (navigator.sendBeacon) {
+      const blob = new Blob([payload], { type: "application/json" });
+      if (navigator.sendBeacon(EVENT_ENDPOINT, blob)) {
+        return;
+      }
     }
-  }
 
-  fetch(EVENT_ENDPOINT, {
-    method: "POST",
-    body: payload,
-    headers: { "content-type": "application/json" },
-    keepalive: true,
-  }).catch(() => {});
+    fetch(EVENT_ENDPOINT, {
+      method: "POST",
+      body: payload,
+      headers: { "content-type": "application/json" },
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Tracking must never break the page.
+  }
 }
 
 export function EventTracker() {
   useEffect(() => {
-    if (shouldSendWithCooldown("page_view", window.location.pathname, PAGE_VIEW_COOLDOWN_MS)) {
-      sendEvent("page_view", {
-        title: document.title,
-      });
-    }
-
     function handleClick(event: MouseEvent) {
       const target = event.target instanceof Element ? event.target.closest("[data-track]") : null;
       if (!(target instanceof HTMLElement)) return;
@@ -114,12 +116,21 @@ export function EventTracker() {
 
       sendEvent("cta_click", {
         id: trackId,
-        label: target.textContent?.trim().replace(/\s+/g, " ") || "",
-        href: target.getAttribute("href") || null,
+        label: (target.textContent?.trim().replace(/\s+/g, " ") || "").slice(0, 120),
+        href: target.getAttribute("href")?.slice(0, 200) ?? null,
       });
     }
 
+    // Attach the listener before anything else so a failure while sending the page view
+    // can never leave clicks untracked.
     document.addEventListener("click", handleClick);
+
+    if (shouldSendWithCooldown("page_view", window.location.pathname, PAGE_VIEW_COOLDOWN_MS)) {
+      sendEvent("page_view", {
+        title: document.title.slice(0, 120),
+      });
+    }
+
     return () => document.removeEventListener("click", handleClick);
   }, []);
 
