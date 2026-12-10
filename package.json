@@ -12,20 +12,20 @@
     "test:e2e": "playwright test tests/portfolio-smoke.spec.mjs --browser=chromium"
   },
   "dependencies": {
-    "@tailwindcss/postcss": "latest",
+    "@tailwindcss/postcss": "^4.3.0",
     "lucide-react": "^0.454.0",
     "next": "^15.5.18",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "tailwindcss": "latest"
+    "tailwindcss": "^4.3.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
-    "@types/node": "latest",
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
+    "@types/node": "^25.8.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
     "postcss": "^8.5.10",
-    "typescript": "latest"
+    "typescript": "^6.0.3"
   },
   "overrides": {
     "postcss": "^8.5.10"

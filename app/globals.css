@@ -3,47 +3,33 @@
 :root {
   --ledger-paper: #f7f5ef;
   --ledger-surface: #ffffff;
-  --ledger-line: #d8d0c2;
   --ledger-ink: #17202a;
-  --ledger-muted: #687385;
-  --ledger-teal: #1b5c64;
-  --ledger-teal-dark: #13474e;
-  --ledger-amber: #c9822b;
+  --ledger-line: #d6cec0;
+  /* Borders of interactive controls: 4.08:1 on #ffffff and 3.74:1 on #f7f5ef (WCAG 1.4.11 needs 3:1). */
+  --ledger-line-strong: #857d6c;
+  --ledger-muted: #525d6d;
+  --ledger-teal: #16525a;
+  --ledger-teal-dark: #0f3b41;
+  --ledger-amber-text: #8a530f;
+  --ledger-amber-on-dark: #e09a3e;
   --ledger-soft: #ece7db;
-  --ledger-font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --ledger-font-serif: var(--font-fraunces), Georgia, serif;
+  --ledger-font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
   --ledger-font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
-
-  /* Jakub Antalik / Transitions.dev Motion Tokens */
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
-  --ease-bounce-strong: cubic-bezier(0.34, 3.85, 0.64, 1);
-  --dur-fast: 150ms;
-  --dur-normal: 250ms;
-  --dur-slow: 400ms;
-  --dur-pop: 500ms;
-
-  /* Card 3D Tilt */
-  --tilt-perspective: 1200px;
-  --tilt-return: 700ms;
-
-  /* Digit pop */
-  --digit-dur: 500ms;
-  --digit-ease: cubic-bezier(0.34, 1.45, 0.64, 1);
 }
 
 @theme inline {
   --font-sans: var(--ledger-font-sans);
-  --font-serif: var(--ledger-font-serif);
   --font-mono: var(--ledger-font-mono);
   --color-ledger-paper: var(--ledger-paper);
   --color-ledger-surface: var(--ledger-surface);
-  --color-ledger-line: var(--ledger-line);
   --color-ledger-ink: var(--ledger-ink);
+  --color-ledger-line: var(--ledger-line);
+  --color-ledger-line-strong: var(--ledger-line-strong);
   --color-ledger-muted: var(--ledger-muted);
   --color-ledger-teal: var(--ledger-teal);
   --color-ledger-teal-dark: var(--ledger-teal-dark);
-  --color-ledger-amber: var(--ledger-amber);
+  --color-ledger-amber-text: var(--ledger-amber-text);
+  --color-ledger-amber-on-dark: var(--ledger-amber-on-dark);
   --color-ledger-soft: var(--ledger-soft);
 }
 
@@ -53,114 +39,49 @@
   }
 
   html {
-    scroll-behavior: smooth;
     background: var(--ledger-paper);
+    scroll-padding-top: 1rem;
+  }
+
+  @media (min-width: 48rem) {
+    html {
+      scroll-padding-top: 4.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 
   body {
-    --ledger-font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-    --ledger-font-serif: var(--font-fraunces), Georgia, serif;
-    --ledger-font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
     margin: 0;
     background: var(--ledger-paper);
     color: var(--ledger-ink);
   }
 
+  /* One visible focus ring for every control; dark surfaces override the colour. */
+  :focus-visible {
+    outline: 2px solid var(--ledger-ink);
+    outline-offset: 2px;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--ledger-amber-on-dark);
+  }
+
   ::selection {
-    background: color-mix(in oklab, var(--ledger-amber) 38%, transparent);
+    background: color-mix(in oklab, var(--ledger-teal) 24%, transparent);
   }
 
-  img {
-    max-width: 100%;
-  }
-}
-
-/* Tactile micro-interactions inspired by Jakub Antalik / transitions.dev */
-.tactile-press {
-  transition: transform var(--dur-fast) var(--ease-spring), background-color var(--dur-fast) var(--ease-spring), border-color var(--dur-fast) var(--ease-spring);
-}
-
-.tactile-press:active {
-  transform: scale(0.97);
-}
-
-.tactile-card {
-  transform-style: preserve-3d;
-  transition: transform var(--dur-normal) var(--ease-spring), box-shadow var(--dur-normal) var(--ease-spring), border-color var(--dur-normal) var(--ease-spring);
-  will-change: transform;
-}
-
-.tactile-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 24px -10px rgba(23, 32, 42, 0.08), 0 4px 6px -2px rgba(23, 32, 42, 0.03);
-  border-color: color-mix(in oklab, var(--ledger-teal) 40%, var(--ledger-line));
-}
-
-/* Number Pop-in animation */
-@keyframes digitPopIn {
-  0% {
-    opacity: 0;
-    transform: translateY(8px) scale(0.95);
-    filter: blur(2px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+  /* Native dialog: stop the page behind it from scrolling while it is open. */
+  body:has(dialog[open]) {
+    overflow: hidden;
   }
 }
 
-.digit-pop {
-  animation: digitPopIn var(--digit-dur) var(--digit-ease) backwards;
-}
-
-/* Success Check Path Draw */
-@keyframes checkPathDraw {
-  0% {
-    stroke-dashoffset: 24;
-    opacity: 0;
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-}
-
-.animate-check {
-  stroke-dasharray: 24;
-  stroke-dashoffset: 0;
-  animation: checkPathDraw 400ms var(--ease-spring) forwards;
-}
-
-/* Shimmer highlight */
-@keyframes textShimmer {
-  0% {
-    background-position: 100% 0;
-  }
-  100% {
-    background-position: -100% 0;
-  }
-}
-
-.shimmer-badge {
-  background: linear-gradient(90deg, #1b5c64 0%, #2f8e9a 50%, #1b5c64 100%);
-  background-size: 200% 100%;
-  animation: textShimmer 4s ease infinite;
-}
-
-/* Modal and Drawer transition classes */
-.modal-backdrop {
-  transition: opacity var(--dur-normal) var(--ease-spring);
-}
-
-.modal-content {
-  transition: transform var(--dur-normal) var(--ease-spring), opacity var(--dur-normal) var(--ease-spring);
-}
-
-/* Accessibility: strictly disable all motion if requested */
+/* Short colour and border transitions only. No transform, no looping animation. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -170,8 +91,10 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .tactile-card:hover {
-    transform: none !important;
-  }
 }
 
+/* Unlayered on purpose: `transition-colors` animates outline-color, which makes the ring start
+   in the text colour (white on filled buttons) and fade in. A focus ring must appear at once. */
+:focus-visible {
+  transition-duration: 0s !important;
+}

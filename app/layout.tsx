@@ -1,57 +1,61 @@
 import type React from "react";
 import type { Metadata } from "next";
-import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
+import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
+// One family for body and headings. It ships Vietnamese glyphs.
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-be-vietnam-pro",
   display: "swap",
 });
 
 const jetBrainsMono = JetBrains_Mono({
   subsets: ["latin"],
+  weight: ["400", "600"],
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
+const title = "Nguyen Tan Tai | Backend & Product Engineer";
+const description =
+  "Backend and product engineer with 2+ years of production experience in Go and TypeScript. I own the Fleet platform that runs B2B truck and van delivery at Ahamove in Vietnam.";
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://tantai.id.vn"),
-  title: "Nguyen Tan Tai | Backend Engineer",
-  description:
-    "System-ledger portfolio for Nguyen Tan Tai, Software Engineer G1 at Ahamove, focused on Go services, cloud-native infrastructure, and backend product delivery.",
+  title,
+  description,
   keywords: [
     "Nguyen Tan Tai",
     "Backend Engineer",
-    "Software Engineer",
-    "Ahamove",
-    "Golang",
+    "Product Engineer",
     "Go",
-    "Cloud Native",
-    "Kubernetes",
+    "TypeScript",
+    "B2B logistics",
+    "Fleet management",
+    "Ahamove",
     "Vietnam",
   ],
   authors: [{ name: "Nguyen Tan Tai" }],
   openGraph: {
-    title: "Nguyen Tan Tai | Backend Engineer",
-    description:
-      "Go services, cloud-native infrastructure, project evidence, and production backend experience.",
+    title,
+    description,
     type: "website",
-    locale: "vi_VN",
+    locale: "en_US",
+    url: "https://tantai.id.vn",
     images: [
       {
         url: "/avatar.jpg",
-        width: 1200,
-        height: 630,
         alt: "Nguyen Tan Tai",
       },
     ],
+  },
+  twitter: {
+    card: "summary",
+    title,
+    description,
+    images: ["/avatar.jpg"],
   },
   icons: {
     icon: "/favicon.png",
@@ -65,12 +69,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${inter.variable} ${fraunces.variable} ${jetBrainsMono.variable} font-sans antialiased`}
-      >
-        {children}
-      </body>
+    <html lang="en" className={`${beVietnamPro.variable} ${jetBrainsMono.variable}`}>
+      <body className="font-sans antialiased">{children}</body>
     </html>
   );
 }
